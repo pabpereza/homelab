@@ -1,0 +1,14 @@
+services:
+  music-assistant:
+    container_name: music-assistant
+    image: ghcr.io/music-assistant/server:latest
+    restart: always
+    # Red del host: descubre los altavoces por mDNS y AirPlay abre puertos aleatorios hacia ellos.
+    # Web en :8095 y servidor de streams (lo que descargan los altavoces) en :8097
+    network_mode: host
+    environment:
+      - TZ=Europe/Madrid
+    volumes:
+      - data:/data
+volumes:
+  data:

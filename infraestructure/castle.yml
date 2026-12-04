@@ -190,6 +190,20 @@
       loop: ["80", "443"]
       when: "'Status: active' in ufw_status.stdout"
 
+    # AirPlay no usa puertos fijos: los HomePods responden (timing/control) a puertos UDP aleatorios
+    - name: Abrir los puertos de Music Assistant a la LAN en ufw
+      community.general.ufw:
+        rule: allow
+        from_ip: 192.168.0.0/16
+        port: "{{ item.port | default(omit) }}"
+        proto: "{{ item.proto }}"
+        comment: Music Assistant
+      loop:
+        - { port: "8095", proto: tcp }   # web y API
+        - { port: "8097", proto: tcp }   # streams hacia los altavoces
+        - { proto: udp }                 # AirPlay
+      when: "'Status: active' in ufw_status.stdout"
+
     - name: Abrir los puertos de Sunshine a la LAN en ufw
       community.general.ufw:
         rule: allow

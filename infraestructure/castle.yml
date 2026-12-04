@@ -72,6 +72,12 @@
         --advertise-routes=192.168.1.0/24,192.168.2.0/24
       changed_when: false
 
+    # HTTPS con certificado válido para Music Assistant (solo HTTP) dentro de la tailnet, para instalarlo
+    # como webapp. Requiere MagicDNS y HTTPS Certificates en la consola. En el 8443 porque NPM tiene el 443.
+    - name: Publicar Music Assistant por HTTPS en la tailnet (tailscale serve)
+      ansible.builtin.command: tailscale serve --bg --https=8443 http://127.0.0.1:8095
+      changed_when: false
+
     # Escritorio remoto: Sunshine (servidor) + Moonlight (cliente). Captura el Hyprland real por
     # wlroots screencopy y codifica con NVENC. Solo LAN y Tailscale.
     # sunshine-bin (AUR, paquete oficial de LizardByte) y no el del repo de Omarchy: el de Omarchy

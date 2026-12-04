@@ -10,5 +10,15 @@ services:
       - TZ=Europe/Madrid
     volumes:
       - data:/data
+
+  # Servidor de PO Tokens que exige YouTube Music. Music Assistant lo busca en http://127.0.0.1:4416.
+  # latest porque Music Assistant instala siempre la última versión del plugin bgutil, y deben coincidir
+  bgutil-pot:
+    container_name: bgutil-pot
+    image: brainicism/bgutil-ytdlp-pot-provider:latest
+    restart: always
+    init: true
+    ports:
+      - 127.0.0.1:4416:4416
 volumes:
   data:

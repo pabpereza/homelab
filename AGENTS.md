@@ -50,3 +50,16 @@ The `infraestructure/` folder contains everything necessary to manage the infras
     -   `main.yml`: Main playbook that orchestrates the installation.
     -   `master.yml`: Playbook for configuring master nodes.
     -   `worker.yml`: Playbook for configuring worker nodes.
+
+## Backups
+
+`infraestructure/backup.sh` makes an encrypted backup of the cluster and the Docker services. It finds the services by itself; `backup.sh --check` reports anything with data that is not covered. Check it when you add a service.
+
+## Sensitive Data
+
+This repository is public. Before every commit, review the diff as if a stranger were reading it.
+
+-   Never commit passwords, tokens, keys, email addresses or other personal data, not even in comments, examples or commit messages.
+-   Leave out details that a reader doesn't need: where backups are stored, which key opens them, accounts, or router settings.
+-   Machine-specific or private values go in local configuration outside git, in `~/.config/homelab/`, and the scripts read them from there. That folder is included, encrypted, in the backups. Service secrets go in `/opt/secrets/<service>/` on the tower.
+-   If you are not sure whether something is sensitive, keep it out of git and ask.

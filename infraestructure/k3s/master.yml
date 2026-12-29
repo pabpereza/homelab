@@ -1,10 +1,64 @@
 ---
 
 # Instala K3s en el nodo master y expone el token para los workers
+# El master tiene 2 GB de RAM: sin swap, k3s se queda sin margen y la API deja de
+# responder. zram comprime en memoria, así que no desgasta el USB.
+- name: Instalar el generador de swap en zram
+  apt:
+    name: systemd-zram-generator
+    update_cache: true
+    lock_timeout: 600
+
+- name: Configurar la swap en zram
+  copy:
+    dest: /etc/systemd/zram-generator.conf
+    content: |
+      [zram0]
+      zram-size = ram / 2
+      compression-algorithm = zstd
+    mode: "0644"
+  register: zram_config
+
+- name: Activar la swap en zram
+  shell: systemctl daemon-reload && systemctl start systemd-zram-setup@zram0.service
+  when: zram_config is changed and ansible_facts['swaptotal_mb'] == 0
+
+- name: Crear el directorio de configuración de K3s
+  file:
+    path: /etc/rancher/k3s
+    state: directory
+    mode: "0755"
+
+# Las IPs de los LoadBalancer las reparte MetalLB (kubernetes/metallb-config)
+- name: Desactivar el balanceador integrado de K3s
+  copy:
+    dest: /etc/rancher/k3s/config.yaml
+    content: |
+      disable:
+        - servicelb
+    mode: "0600"
+  register: k3s_config
+
 - name: Instalar K3s en el Master
   shell: curl -sfL https://get.k3s.io | sh -
   args:
     creates: /usr/local/bin/k3s
+
+- name: Reiniciar K3s si ha cambiado la configuración
+  systemd:
+    name: k3s
+    state: restarted
+  when: k3s_config is changed
+
+- name: Reservar el master para el plano de control
+  command: >
+    k3s kubectl taint node {{ ansible_facts['hostname'] }}
+    node-role.kubernetes.io/control-plane=:NoSchedule --overwrite
+  register: k3s_taint
+  retries: 12
+  delay: 10
+  until: k3s_taint is succeeded
+  changed_when: false
 
 - name: Obtener el token de K3s
   slurp:

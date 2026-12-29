@@ -9,22 +9,15 @@ x-db-env: &db_env /opt/secrets/postiz/db.env
 services:
   postiz:
     container_name: postiz
-    image: ghcr.io/gitroomhq/postiz-app:v2.25.3
+    image: ghcr.io/gitroomhq/postiz-app:v2.31.0
     restart: always
     # The Temporal worker is created only once at startup and never retried: if Temporal is not
     # accepting connections yet, posts stay queued forever. depends_on is ignored when Docker
     # restarts the containers itself (restart: always), so wait here on every start.
-    # Also patches the LinkedIn provider: fixText() applies Little Text Format escaping to comments,
-    # but the Comments API takes plain text, so "_ ( ) #..." are published with backslashes
-    # (gitroomhq/postiz-app#1847, still open in v2.25.3). Remove the sed when that issue is fixed in the image.
     command:
       - sh
       - -c
       - >-
-        for f in /app/apps/*/dist/libraries/nestjs-libraries/src/integrations/social/linkedin.provider.js; do
-        sed -i 's/text: this.fixText(post.message),/text: post.message,/' "$$f";
-        grep -q 'text: post.message,' "$$f" && echo "linkedin comment patch applied: $$f" || echo "linkedin comment patch NOT applied: $$f";
-        done;
         until node -e "require('net').connect(7233,'temporal').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))";
         do echo 'waiting for temporal'; sleep 3; done;
         nginx && pnpm run pm2
@@ -99,7 +92,7 @@ services:
 
   temporal:
     container_name: postiz-temporal
-    image: temporalio/auto-setup:1.28.1
+    image: temporalio/auto-setup:1.28.4
     restart: always
     env_file: *db_env
     environment:
@@ -126,7 +119,7 @@ services:
 
   elasticsearch:
     container_name: postiz-elasticsearch
-    image: elasticsearch:7.17.27
+    image: elasticsearch:7.17.28
     restart: always
     environment:
       discovery.type: single-node

@@ -4,7 +4,7 @@
 services:
   ddns:
     container_name: ddns
-    image: curlimages/curl:8.17.0
+    image: curlimages/curl:8.24.0
     restart: always
     env_file: /opt/secrets/ddns/ddns.env
     entrypoint: ["/bin/sh", "-c"]

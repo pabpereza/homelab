@@ -5,12 +5,22 @@
 
 set -euo pipefail
 
-ARGOCD_VERSION="${ARGOCD_VERSION:-v2.14.2}"
+ARGOCD_VERSION="${ARGOCD_VERSION:-v3.6.7}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "🚀 Installing ArgoCD ${ARGOCD_VERSION}..."
 kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
-kubectl apply -n argocd -f "https://raw.githubusercontent.com/argoproj/argo-cd/${ARGOCD_VERSION}/manifests/install.yaml"
+# Server-side: the ApplicationSet CRD is too big for a client-side apply
+kubectl apply -n argocd --server-side --force-conflicts -f "https://raw.githubusercontent.com/argoproj/argo-cd/${ARGOCD_VERSION}/manifests/install.yaml"
+
+# ArgoCD 3 ignores EndpointSlices by default, but homebridge, homeassistant and postiz use
+# them to reach the tower. Drop only that entry and keep the rest of the default exclusions.
+echo "🔧 Letting ArgoCD manage EndpointSlices..."
+EXCLUSIONS="$(kubectl get cm argocd-cm -n argocd -o jsonpath='{.data.resource\.exclusions}' \
+  | sed -e '/^  - discovery\.k8s\.io$/d' -e '/^  - EndpointSlice$/d')"
+kubectl patch cm argocd-cm -n argocd --type merge \
+  -p "$(jq -n --arg e "$EXCLUSIONS" '{data: {"resource.exclusions": $e}}')"
+kubectl rollout restart statefulset/argocd-application-controller deployment/argocd-server -n argocd
 
 echo "⏳ Waiting for ArgoCD to be ready (up to 5 minutes)..."
 kubectl rollout status deployment/argocd-server -n argocd --timeout=300s

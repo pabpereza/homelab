@@ -18,6 +18,8 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       # Secretos de los servicios (env_file con ruta absoluta), fuera de git
       - /opt/secrets:/opt/secrets:ro
+      # config.json con la credencial de solo lectura del registro, para imágenes privadas
+      - /opt/secrets/doco-cd:/root/.docker:ro
       - data:/data
     cap_drop:
       - ALL

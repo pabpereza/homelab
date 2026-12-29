@@ -1,0 +1,85 @@
+# Private app reachable only through its own Tailscale node. No published ports.
+# Secrets: bd.env, migra.env, app.env and tailscale.env in /opt/secrets/minuta/.
+name: minuta
+services:
+  bd:
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    restart: unless-stopped
+    user: postgres
+    env_file: /opt/secrets/minuta/bd.env
+    volumes:
+      - bd:/var/lib/postgresql
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'minuta']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # One-shot: applies pending migrations with the admin account and exits.
+  migra:
+    image: pabpereza/minuta:0.4.1@sha256:22aa547f2659a21fb2992857d3d720080cf3fb3d15c778dd0b33822b33873902
+    command: ['node', 'src/bd/migrar.ts']
+    restart: 'no'
+    env_file: /opt/secrets/minuta/migra.env
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    healthcheck:
+      disable: true
+    depends_on:
+      bd:
+        condition: service_healthy
+
+  tailscale:
+    image: tailscale/tailscale:stable@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
+    restart: unless-stopped
+    hostname: minuta
+    env_file: /opt/secrets/minuta/tailscale.env
+    environment:
+      TS_USERSPACE: 'true'
+      TS_AUTH_ONCE: 'true'
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+    configs:
+      - source: serve
+        target: /config/serve.json
+    volumes:
+      - tailscale:/var/lib/tailscale
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+
+  app:
+    image: pabpereza/minuta:0.4.1@sha256:22aa547f2659a21fb2992857d3d720080cf3fb3d15c778dd0b33822b33873902
+    restart: unless-stopped
+    # Shares the network of the Tailscale node, which proxies HTTPS to 127.0.0.1:3000.
+    network_mode: service:tailscale
+    env_file: /opt/secrets/minuta/app.env
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    depends_on:
+      migra:
+        condition: service_completed_successfully
+      bd:
+        condition: service_healthy
+      tailscale:
+        condition: service_started
+        restart: true
+
+configs:
+  serve:
+    content: |
+      {
+        "TCP": { "443": { "HTTPS": true } },
+        "Web": {
+          "$${TS_CERT_DOMAIN}:443": {
+            "Handlers": { "/": { "Proxy": "http://127.0.0.1:3000" } }
+          }
+        }
+      }
+
+volumes:
+  bd:
+  tailscale:

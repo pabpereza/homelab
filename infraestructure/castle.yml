@@ -146,6 +146,8 @@
         - /opt/secrets
         - /opt/secrets/postiz
         - /opt/secrets/ddns
+        - /opt/secrets/doco-cd
+        - /opt/secrets/minuta
 
     - name: Compose de doco-cd
       ansible.builtin.copy:
@@ -224,6 +226,31 @@
         - { port: "48010", proto: tcp }        # RTSP
         - { port: "47998:48000", proto: udp }  # vídeo, control y audio
         - { port: "48010", proto: udp }
+      when: "'Status: active' in ufw_status.stdout"
+
+    # Primero se abre a la LAN y después se quita la regla abierta. Por Tailscale se llega igual.
+    - name: Limitar a la LAN SSH, KDE Connect y LocalSend en ufw
+      community.general.ufw:
+        rule: allow
+        from_ip: 192.168.0.0/16
+        port: "{{ item.port }}"
+        proto: "{{ item.proto }}"
+      loop: &solo_lan
+        - { port: "22", proto: tcp, regla: limit }
+        - { port: "53317", proto: tcp }      # LocalSend
+        - { port: "53317", proto: udp }
+        - { port: "1714:1764", proto: tcp }  # KDE Connect
+        - { port: "1714:1764", proto: udp }
+        - { port: "12345", proto: tcp }
+      when: "'Status: active' in ufw_status.stdout"
+
+    - name: Quitar las reglas de ufw que los abrían a cualquier origen
+      community.general.ufw:
+        rule: "{{ item.regla | default('allow') }}"
+        port: "{{ item.port }}"
+        proto: "{{ item.proto }}"
+        delete: true
+      loop: *solo_lan
       when: "'Status: active' in ufw_status.stdout"
 
     - name: Permitir el tráfico de Tailscale en ufw

@@ -20,6 +20,7 @@ Current services include:
 - emby
 - homeassistant
 - homebridge
+- minuta (private web app, only through its own Tailscale node)
 - music-assistant (YouTube Music and other sources on the HomePods and Alexas)
 - npm (Nginx Proxy Manager, public entry point on 80/443)
 - postiz

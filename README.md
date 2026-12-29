@@ -2,6 +2,8 @@
 
 Infrastructure repository for a hybrid homelab with a Raspberry Pi cluster and x86_64 tower, managed via GitOps and CI/CD.
 
+📺 Follow the build step by step in the [HomeLab playlist](https://www.youtube.com/playlist?list=PLQhxXeq1oc2kix9qUV6g0owWsG6nNWHdg) on YouTube (in Spanish).
+
 ![Homelab Diagram](architecture.drawio.svg)
 
 ## 📁 Repository Structure

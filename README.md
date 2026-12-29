@@ -1,6 +1,6 @@
-# 🏠 Homelab - Infrastructure as Code
+# 🏠 Homelab - Infrastructure as Code (pabpereza.dev)
 
-Infrastructure repository for a hybrid homelab with a Raspberry Pi cluster and x86_64 tower, managed via GitOps and CI/CD.
+Infrastructure repository for a hybrid homelab with a Raspberry Pi cluster and x86_64 tower, managed via GitOps.
 
 📺 Follow the build step by step in the [HomeLab playlist](https://www.youtube.com/playlist?list=PLQhxXeq1oc2kix9qUV6g0owWsG6nNWHdg) on YouTube (in Spanish).
 
@@ -10,36 +10,32 @@ Infrastructure repository for a hybrid homelab with a Raspberry Pi cluster and x
 
 ```
 homelab/
-├── docker/                    # Services with Docker Compose
+├── .doco-cd.yml              # Docker stacks that doco-cd deploys
+├── docker/                   # Services with Docker Compose
+│   ├── doco-cd/              # GitOps for the rest of the services
 │   ├── emby/                 # Media server
-│   ├── pihole/               # DNS ad-blocker  
-|   ├── service...
+│   └── <service>/            # One compose.yml per service
 ├── kubernetes/               # Kubernetes manifests
-│   ├── apps/                # Applications deployed on K8s
-│   │   └── whoami/         # Example application
-│   ├── argocd/             # ArgoCD configuration
-│   │   ├── applications/   # Application definitions
-│   │   ├── root-app.yaml  # Main App of Apps
-│   │   ├── project.yaml   # ArgoCD project
-│   │   └── install.sh     # Installation script
-│   ├── base/              # Common base resources
-│   └── kustomization.yaml # Root kustomization
-├── infrastructure/        # Ansible playbooks and inventory
-│   ├── inventory/ # Hosts and vars
-│   ├── playbooks/  # Ansible playbooks
-│   └── workflow.yml # Ansible playbook workflow 
-└── .github/
-    └── workflows/        # CI/CD workflows
-        └── deploy-docker.yml
-
+│   ├── argocd/               # ArgoCD configuration
+│   │   ├── apps/             # Application definitions
+│   │   ├── root-app.yaml     # Main App of Apps
+│   │   ├── project.yaml      # ArgoCD project
+│   │   └── install.sh        # Installation script
+│   ├── pihole/               # DNS ad-blocker
+│   └── <app>/                # One folder per application
+└── infraestructure/          # Ansible playbooks and inventory
+    ├── inventory/            # Hosts
+    ├── k3s/                  # K3s cluster installation
+    ├── castle.yml            # Tower setup, installs doco-cd
+    └── update.yml            # System updates
 ```
 
 ## 🎯 Homelab Architecture
 
 ### Hardware
-- **Main Tower (x86_64)**: Heavy services (Emby, Plex, etc.)
-- **6x Raspberry Pi**: Distributed services (Pi-hole, automation, etc.)
+- **Main Tower (x86_64)**: Heavy services (Emby, Home Assistant, etc.)
+- **6x Raspberry Pi**: Distributed services (Pi-hole, etc.)
 
 ### Deployment Strategy
-- **Docker Compose**: Services with GitHub Actions
+- **Docker Compose**: Services with GitOps ([doco-cd](https://doco.cd)). It polls `main`, deploys the stacks listed in `.doco-cd.yml` and redeploys a service when its image changes in the registry
 - **Kubernetes (K3s)**: Services with GitOps (ArgoCD)

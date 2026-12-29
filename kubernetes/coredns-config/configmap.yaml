@@ -1,0 +1,16 @@
+# K3s' CoreDNS loads every *.server key of this ConfigMap. Inside the cluster, public hostnames
+# resolve straight to Traefik (the router doesn't do NAT loopback); without this, cert-manager's
+# HTTP-01 self check times out. Same list as FTLCONF_dns_hosts in pihole/deployment.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coredns-custom
+data:
+  homelab.server: |
+    postiz.pabpereza.dev:53 homebridge.pabpereza.dev:53 {
+        errors
+        hosts {
+            192.168.2.240 postiz.pabpereza.dev
+            192.168.2.240 homebridge.pabpereza.dev
+        }
+    }

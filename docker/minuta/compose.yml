@@ -19,7 +19,7 @@ services:
 
   # One-shot: applies pending migrations with the admin account and exits.
   migra:
-    image: pabpereza/minuta:0.6.2@sha256:9609128c74bd7137c1d3544123e92c5b6b0abbab94ce3ad583d874d54e3a0588
+    image: pabpereza/minuta:0.6.3@sha256:93039f0ac22578fa3605b942bec70770b049655e970eb6929a6e78f742960a8c
     command: ['node', 'src/bd/migrar.ts']
     restart: 'no'
     env_file: /opt/secrets/minuta/migra.env
@@ -51,7 +51,7 @@ services:
     security_opt: ['no-new-privileges:true']
 
   app:
-    image: pabpereza/minuta:0.6.2@sha256:9609128c74bd7137c1d3544123e92c5b6b0abbab94ce3ad583d874d54e3a0588
+    image: pabpereza/minuta:0.6.3@sha256:93039f0ac22578fa3605b942bec70770b049655e970eb6929a6e78f742960a8c
     restart: unless-stopped
     # Shares the network of the Tailscale node, which proxies HTTPS to 127.0.0.1:3000.
     network_mode: service:tailscale
